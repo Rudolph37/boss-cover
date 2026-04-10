@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1024">
+  <title>Boss Cover - Microsoft Excel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.microsoft.com/favicon.ico" rel="icon" type="image/x-icon">
+  <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            mica: { DEFAULT: 'rgba(32, 32, 32, 0.85)', dark: 'rgba(20, 20, 20, 0.95)' },
+            accent: { DEFAULT: '#0078D4', hover: '#1984D8', light: '#60CDFF' },
+            word: { DEFAULT: '#2B579A', light: '#185ABD' },
+            excel: { DEFAULT: '#217346', light: '#2E8B57' },
+            ppt: { DEFAULT: '#D24726', light: '#EA4C23' },
+            pdf: { DEFAULT: '#F40F02', light: '#FF2200' }
+          },
+          fontFamily: { segoe: ['Segoe UI Variable', 'Segoe UI', 'SF Pro Display', 'Inter', 'sans-serif'] },
+          backdropBlur: { Mica: '100px' }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI Variable', 'Segoe UI', 'SF Pro Display', sans-serif; overflow: hidden; background: #0078D4; }
+
+    /* Windows 11 Mica Effect */
+    .mica { background: rgba(32, 32, 32, 0.85); backdrop-filter: blur(100px); -webkit-backdrop-filter: blur(100px); }
+    .mica-light { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(20px); }
+    .acrylic { background: rgba(32, 32, 32, 0.75); backdrop-filter: blur(40px); border: 1px solid rgba(255,255,255,0.1); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.3); }
+
+    /* Animations */
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    @keyframes slideIn { from{transform:translateY(-20px);opacity:0} to{transform:translateY(0);opacity:1} }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    @keyframes progressFill { from{width:0%} to{width:var(--target-width)} }
+    @keyframes textRain { 0%{transform:translateY(-100%);opacity:1} 100%{transform:translateY(100vh);opacity:0} }
+    @keyframes codeRain { 0%{transform:translateY(-100%);opacity:0.8} 100%{transform:translateY(100%);opacity:0} }
+    @keyframes bsod { 0%{background:#0078D4} 50%{background:#001080} 100%{background:#0078D4} }
+    @keyframes dance { 0%,100%{transform:translateY(0) rotate(0deg)} 25%{transform:translateY(-10px) rotate(-5deg)} 75%{transform:translateY(-5px) rotate(5deg)} }
+    @keyframes excelBar { 0%{width:0%} 100%{width:var(--bar-width)} }
+    @keyframes shieldPulse { 0%,100%{box-shadow:0 0 20px rgba(96,205,255,0.3)} 50%{box-shadow:0 0 40px rgba(96,205,255,0.6)} }
+    @keyframes gridLock { 0%{opacity:0;transform:scale(0.8)} 50%{opacity:1;transform:scale(1.05)} 100%{opacity:0.9;transform:scale(1)} }
+
+    .shake { animation: shake 0.3s ease-in-out }
+    .float { animation: float 3s ease-in-out infinite }
+    .pulse { animation: pulse 1.5s ease-in-out infinite }
+    .slide-in { animation: slideIn 0.3s ease-out }
+    .fade-in { animation: fadeIn 0.5s ease-out }
+    .dance { animation: dance 0.5s ease-in-out infinite }
+    .shield-active { animation: shieldPulse 2s ease-in-out infinite }
+
+    /* File Icon Gradients - Office Style */
+    .icon-word {
+      background: linear-gradient(135deg, #2B579A 0%, #185ABD 50%, #2B579A 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .icon-excel {
+      background: linear-gradient(135deg, #217346 0%, #2E8B57 50%, #217346 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .icon-ppt {
+      background: linear-gradient(135deg, #D24726 0%, #EA4C23 50%, #D24726 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .icon-pdf {
+      background: linear-gradient(135deg, #F40F02 0%, #FF2200 50%, #F40F02 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Excel Data Bar Style */
+    .excel-data-bar {
+      background: linear-gradient(90deg, #217346 0%, #2E8B57 var(--bar-width), #1a1a1a var(--bar-width));
+      border-radius: 2px;
+    }
+    .excel-data-bar-red {
+      background: linear-gradient(90deg, #C42B1C 0%, #FF4444 var(--bar-width), #1a1a1a var(--bar-width));
+      border-radius: 2px;
+    }
+
+    /* Context Menu */
+    .context-menu {
+      background: rgba(32, 32, 32, 0.95);
+      backdrop-filter: blur(30px);
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .context-menu-item:hover { background: rgba(0, 120, 212, 0.3); }
+
+    /* Skill Effects */
+    .text-rain span { position: absolute; font-family: 'Times New Roman'; color: rgba(0,0,0,0.6); animation: textRain 2s linear forwards; }
+    .code-rain { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #0d0d0d; z-index: 1000; pointer-events: none; overflow: hidden; }
+    .code-rain span { position: absolute; font-family: 'Consolas', monospace; font-size: 14px; color: #00ff00; animation: codeRain 1.5s linear forwards; white-space: pre; }
+
+    /* BSOD Effect */
+    .bsod {
+      position: fixed;
+      inset: 0;
+      background: #0078D4;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+      color: white;
+      animation: bsod 0.2s ease;
+    }
+
+    /* Grid Lock Effect */
+    .grid-lock {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: gridLock 0.5s ease-out forwards;
+    }
+    .grid-lock-table {
+      border-collapse: collapse;
+      background: rgba(30,30,30,0.95);
+      border: 2px solid #217346;
+    }
+    .grid-lock-table td {
+      border: 1px solid #404040;
+      padding: 8px 16px;
+      font-family: 'Consolas', monospace;
+      font-size: 12px;
+    }
+
+    /* Shield Defense */
+    .shield-barrier {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 300px;
+      height: 60px;
+      background: linear-gradient(180deg, rgba(96,205,255,0.4) 0%, rgba(96,205,255,0.1) 100%);
+      border: 2px solid #60CDFF;
+      border-radius: 8px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: shieldPulse 1s ease-in-out infinite;
+    }
+
+    /* Screen dim for screensaver */
+    .screen-dim {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: none;
+    }
+
+    /* Certificate */
+    .certificate {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+      border: 4px solid #FFD700;
+      position: relative;
+    }
+    .certificate::before {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      background: linear-gradient(45deg, #FFD700, #FFA500, #FFD700, #FFA500);
+      z-index: -1;
+      border-radius: inherit;
+      animation: shimmer 3s linear infinite;
+      background-size: 200% 200%;
+    }
+    @keyframes shimmer { 0%{background-position:0% 50%} 100%{background-position:200% 50%} }
+
+    /* Ribbon Tab */
+    .ribbon-tab {
+      background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .ribbon-tab.active {
+      background: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%);
+    }
+    .ribbon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+    .ribbon-btn:hover {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(255,255,255,0.1);
+    }
+    .ribbon-btn:active {
+      background: rgba(255,255,255,0.12);
+    }
+  </style>
+</head>
+<body class="text-white">
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect, useCallback, useRef, useMemo } = React;
+
+    // ============ 音效系统 ============
+    const Audio = {
+      ctx: null,
+      init() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      tone(freq, dur, type = 'sine', vol = 0.15) {
+        this.init();
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, this.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(); o.stop(this.ctx.currentTime + dur);
+      },
+      noise(dur, vol = 0.1) {
+        this.init();
+        const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * dur, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const n = this.ctx.createBufferSource();
+        const g = this.ctx.createGain();
+        n.buffer = buf; g.gain.setValueAtTime(vol, this.ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+        n.connect(g); g.connect(this.ctx.destination); n.start();
+      },
+      click() { this.tone(800, 0.03, 'square', 0.05); },
+      success() { [523, 659, 784].forEach((f, i) => setTimeout(() => this.tone(f, 0.12), i * 80)); },
+      error() { this.tone(200, 0.2, 'sawtooth', 0.1); },
+      wordCast() { this.noise(0.1); setTimeout(() => this.tone(300, 0.3, 'sawtooth', 0.1), 50); },
+      excelCast() { for(let i=0;i<5;i++) setTimeout(() => this.tone(600 + i*100, 0.05, 'square', 0.08), i*40); },
+      pptCast() { this.tone(800, 0.1, 'sine', 0.15); setTimeout(() => this.tone(1200, 0.15, 'sine', 0.1), 80); },
+      pdfCast() { this.tone(150, 0.4, 'sine', 0.2); },
+      tmpCast() { this.tone(100, 0.3, 'sawtooth', 0.2); this.noise(0.15, 0.15); },
+      scriptCast() { for(let i=0;i<8;i++) setTimeout(() => { this.tone(200 + Math.random()*600, 0.05, 'square', 0.05); }, i*60); },
+      bossAlert() { [880, 660, 440].forEach((f, i) => setTimeout(() => this.tone(f, 0.12, 'square', 0.2), i*150)); },
+      hit() { this.tone(80, 0.15, 'square', 0.25); },
+      victory() { [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => this.tone(f, 0.25), i*120)); },
+      combo() { this.tone(500 + Math.random()*400, 0.06, 'sine', 0.1); },
+      bsod() { this.tone(200, 0.5, 'sawtooth', 0.3); }
+    };
+
+    // ============ 文件类型配置 ============
+    const FILE_TYPES = {
+      doc: {
+        icon: 'W', name: 'Word', ext: ['.docx'], color: '#2B579A', bg: 'linear-gradient(135deg, #2B579A, #185ABD)',
+        skill: '文字狱', desc: '召唤文字攻击，可能眩晕敌人',
+        cast: () => <TextRain />
+      },
+      xls: {
+        icon: 'X', name: 'Excel', ext: ['.xlsx'], color: '#217346', bg: 'linear-gradient(135deg, #217346, #2E8B57)',
+        skill: '格子禁锢', desc: '生成透视表陷阱，持续伤害',
+        cast: () => <GridLock />
+      },
+      ppt: {
+        icon: 'P', name: 'PPT', ext: ['.pptx'], color: '#D24726', bg: 'linear-gradient(135deg, #D24726, #EA4C23)',
+        skill: '动画刷', desc: '幻灯片切换，致盲敌人',
+        cast: () => <SlideAnim />
+      },
+      pdf: {
+        icon: 'P', name: 'PDF', ext: ['.pdf'], color: '#F40F02', bg: 'linear-gradient(135deg, #F40F02, #FF2200)',
+        skill: '叹息墙', desc: '生成防御屏障，减免80%伤害',
+        cast: () => <ShieldEffect />
+      },
+      tmp: {
+        icon: 'T', name: '临时', ext: ['.tmp'], color: '#888888', bg: 'linear-gradient(135deg, #666, #888)',
+        skill: '自爆', desc: '快速冷却，可能清空系统垃圾',
+        cast: () => null
+      },
+      bat: {
+        icon: 'B', name: '脚本', ext: ['.bat'], color: '#00A000', bg: 'linear-gradient(135deg, #006400, #00A000)',
+        skill: '黑客', desc: '代码雨攻击，多段判定',
+        cast: () => <CodeRain />
+      }
+    };
+
+    // ============ 关卡配置 ============
+    const LEVELS = [
+      { id: 1, name: '新手整理', bossHp: 400, bossName: '混乱文件夹', bossEmoji: '😠', bossDmg: 12, categories: ['doc', 'xls', 'pdf'], fileCount: 5, reward: 50 },
+      { id: 2, name: '进阶整理', bossHp: 800, bossName: '恶意软件', bossEmoji: '🤬', bossDmg: 20, categories: ['doc', 'xls', 'ppt', 'pdf', 'tmp'], fileCount: 6, reward: 100 },
+      { id: 3, name: '专业整理', bossHp: 1500, bossName: '终极摸鱼王', bossEmoji: '👿', bossDmg: 35, categories: ['doc', 'xls', 'ppt', 'pdf', 'tmp', 'bat'], fileCount: 8, reward: 200 }
+    ];
+
+    // ============ 商店商品 ============
+    const SHOP_ITEMS = [
+      { id: 'key', name: '加密狗 .key', price: 200, desc: '被动：攻击时偷取Boss 5% HP', type: 'passive', icon: '🔐' },
+      { id: 'zip', name: '压缩包 .zip', price: 300, desc: '主动：压缩Boss下次攻击50%', type: 'active', icon: '📦' },
+      { id: 'mdb', name: 'Access .mdb', price: 500, desc: '被动：显示Boss弱点属性', type: 'passive', icon: '🗃️' },
+      { id: 'speed', name: '高刷驱动', price: 150, desc: '永久：行动条速度+20%', type: 'upgrade', icon: '⚡' },
+      { id: 'combo', name: '连击芯片', price: 250, desc: '永久：Combo时间延长3秒', type: 'upgrade', icon: '🔥' }
+    ];
+
+    const FILE_NAMES = ['项目计划', '年度报告', '财务报表', '客户资料', '合同', '会议纪要', '技术方案', '预算表', '市场分析', '产品手册', '培训资料', '数据统计', '周报', '月报', '季度总结'];
+
+    // ============ 生成文件 ============
+    const genFiles = (cats, count) => {
+      const files = [];
+      cats.forEach(cat => {
+        const info = FILE_TYPES[cat];
+        for (let i = 0; i < count; i++) {
+          const name = FILE_NAMES[Math.floor(Math.random() * FILE_NAMES.length)];
+          const ext = info.ext[Math.floor(Math.random() * info.ext.length)];
+          files.push({
+            id: `f-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            name: `${name}_${i + 1}${ext}`,
+            type: cat,
+            atb: 0 // ATB进度 0-100
+          });
+        }
+      });
+      return files.sort(() => Math.random() - 0.5);
+    };
+
+    // ============ 特效组件 ============
+    const TextRain = () => (
+      <div className="text-rain fixed inset-0 pointer-events-none z-50 overflow-hidden">
+        {[...Array(50)].map((_, i) => (
+          <span key={i} style={{
+            left: `${Math.random() * 100}%`,
+            fontSize: `${12 + Math.random() * 16}px`,
+            animationDelay: `${Math.random() * 0.5}s`,
+            color: `rgba(0, 0, 0, ${0.4 + Math.random() * 0.4})`
+          }}>
+            {['lorem', 'ipsum', 'dolor', 'amet', ' consectetur'][Math.floor(Math.random() * 5)]}
+          </span>
+        ))}
+      </div>
+    );
+
+    const CodeRain = () => {
+      const lines = [...Array(30)].map((_, i) => {
+        const code = [...Array(20)].map(() => String.fromCharCode(33 + Math.floor(Math.random() * 94))).join('');
+        return <span key={i} style={{ left: `${i * 3.5}%`, animationDelay: `${i * 0.05}s` }}>{code}<br/></span>;
+      });
+      return <div className="code-rain">{lines}</div>;
+    };
+
+    const GridLock = () => (
+      <div className="grid-lock">
+        <div className="text-center">
+          <table className="grid-lock-table">
+            <tr><td>#REF!</td><td>#NAME?</td><td>#VALUE!</td><td>#DIV/0!</td></tr>
+            <tr><td>#NUM!</td><td>#N/A</td><td>#NULL!</td><td>#VALUE!</td></tr>
+            <tr><td>#REF!</td><td>#NAME?</td><td>#NUM!</td><td>#N/A</td></tr>
+          </table>
+          <div className="mt-4 text-green-500 font-mono text-sm animate-pulse">正在计算...</div>
+        </div>
+      </div>
+    );
+
+    const SlideAnim = () => {
+      const [count, setCount] = useState(0);
+      useEffect(() => {
+        const t = setInterval(() => setCount(c => c + 1), 200);
+        setTimeout(() => clearInterval(t), 2000);
+      }, []);
+      return (
+        <div className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none" style={{
+          background: count % 2 === 0 ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.9)',
+          transition: 'background 0.3s'
+        }}>
+          <div className={`text-6xl ${count % 2 === 0 ? 'rotate-0' : 'rotate-180'} transition-transform duration-300`}>
+            ⭐
+          </div>
+        </div>
+      );
+    };
+
+    const ShieldEffect = () => (
+      <div className="shield-barrier">
+        <div className="text-center">
+          <div className="text-2xl">🛡️</div>
+          <div className="text-xs text-cyan-300 mt-1">叹息墙 · 防护中</div>
+        </div>
+      </div>
+    );
+
+    const BSOD = ({ onFinish }) => {
+      useEffect(() => {
+        Audio.bsod();
+        const t = setTimeout(onFinish, 800);
+        return () => clearTimeout(t);
+      }, []);
+      return (
+        <div className="bsod">
+          <div className="text-6xl mb-8">:(</div>
+          <div className="text-2xl mb-4">你的电脑遇到问题，需要重新启动。</div>
+          <div className="text-sm opacity-70">正在收集错误信息...</div>
+        </div>
+      );
+    };
+
+    // ============ 开始界面 ============
+    const StartScreen = ({ onStart }) => (
+      <div className="fixed inset-0 flex flex-col">
+        {/* 模拟Windows桌面背景 */}
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-blue-500 to-purple-600" />
+
+        {/* 居中内容 */}
+        <div className="relative flex-1 flex flex-col items-center justify-center">
+          {/* Excel 窗口 */}
+          <div className="w-[700px] acrylic rounded-xl shadow-2xl overflow-hidden">
+            {/* 标题栏 */}
+            <div className="h-10 bg-gray-900 flex items-center px-4 gap-2" style={{ WebkitAppRegion: 'drag' }}>
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center text-xs font-bold text-white">X</div>
+                <span className="text-sm">Boss Cover - Excel.xlsx</span>
+              </div>
+              <div className="flex-1" />
+              <div className="flex" style={{ WebkitAppRegion: 'no-drag' }}>
+                <button className="w-10 h-8 flex items-center justify-center hover:bg-gray-700">─</button>
+                <button className="w-10 h-8 flex items-center justify-center hover:bg-gray-700">□</button>
+                <button className="w-10 h-8 flex items-center justify-center hover:bg-red-600">✕</button>
+              </div>
+            </div>
+
+            {/* Ribbon */}
+            <div className="ribbon-tab flex">
+              {['文件', '开始', '插入', '页面布局', '公式', '数据', '查看'].map((tab, i) => (
+                <div key={tab} className={`ribbon-btn px-4 py-2 text-sm ${i === 1 ? 'active border-b-2 border-blue-500' : ''}`}>{tab}</div>
+              ))}
+              <div className="flex-1" />
+              <div className="flex items-center px-4 text-sm text-gray-400">
+                <span className="mr-2"> Sheet1 </span>
+                <span className="opacity-50">+</span>
+              </div>
+            </div>
+
+            {/* 内容 */}
+            <div className="p-8 bg-gray-800/90">
+              <div className="text-center mb-8">
+                <div className="text-6xl mb-4">📊</div>
+                <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+                  Boss Cover
+                </h1>
+                <p className="text-gray-400 text-lg">老板掩护 · 摸鱼神器 v3.0</p>
+              </div>
+
+              {/* 说明 */}
+              <div className="bg-gray-900/80 rounded-lg p-6 mb-8 text-sm">
+                <h2 className="text-yellow-400 font-bold mb-4 flex items-center gap-2">
+                  <span>📖</span> 游戏说明
+                </h2>
+                <div className="space-y-3 text-gray-300">
+                  <div className="flex gap-3"><span className="text-blue-400 font-bold">1.</span><div><span className="text-white">拖拽分类</span><p className="text-gray-500">将文件拖拽到左侧分类文件夹，正确分类获得积分</p></div></div>
+                  <div className="flex gap-3"><span className="text-green-400 font-bold">2.</span><div><span className="text-white">ATB战斗</span><p className="text-gray-500">进度条满时拖拽文件攻击Boss，不同格式有专属技能</p></div></div>
+                  <div className="flex gap-3"><span className="text-purple-400 font-bold">3.</span><div><span className="text-white">连续攻击</span><p className="text-gray-500">Combo≥10进入战斗模式，击败Boss过关获得奖励</p></div></div>
+                  <div className="flex gap-3"><span className="text-red-400 font-bold">4.</span><div><span className="text-white">老板警报</span><p className="text-gray-500">随机触发"老板来了"，立刻切回伪装模式！</p></div></div>
+                </div>
+              </div>
+
+              <button
+                onClick={() => { Audio.success(); onStart(); }}
+                className="w-full py-4 bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-400 rounded-lg text-lg font-bold transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-green-500/30"
+              >
+                开始摸鱼
+              </button>
+            </div>
+          </div>
+
+          <p className="mt-6 text-white/50 text-sm">在老板眼皮底下完美摸鱼 · Press ~ for debug</p>
+        </div>
+      </div>
+    );
+
+    // ============ 文件图标 ============
+    const FileIcon = ({ type, size = 48 }) => {
+      const info = FILE_TYPES[type] || FILE_TYPES.doc;
+      return (
+        <div className="relative" style={{ width: size, height: size }}>
+          <div className="absolute inset-0 rounded-lg flex items-center justify-center font-bold text-xl text-white shadow-lg" style={{ background: info.bg }}>
+            {info.icon}
+          </div>
+        </div>
+      );
+    };
+
+    // ============ ATB 进度条 ============
+    const ATBBar = ({ value, max, color = '#0078D4', isReady }) => (
+      <div className="relative h-2 bg-gray-800 rounded-full overflow-hidden border border-gray-700">
+        <div
+          className="absolute inset-y-0 left-0 rounded-full transition-all duration-100"
+          style={{ width: `${(value / max) * 100}%`, background: `linear-gradient(90deg, ${color}, ${color}88)` }}
+        />
+        {isReady && (
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-pulse" />
+        )}
+      </div>
+    );
+
+    // ============ 文件项 ============
+    const FileItem = ({ file, onDragStart, onDragEnd, isSelected, onClick, atbReady }) => (
+      <div
+        draggable={atbReady}
+        onDragStart={(e) => { if (!atbReady) { e.preventDefault(); return; } onDragStart(e, file); }}
+        onDragEnd={onDragEnd}
+        onClick={() => onClick(file.id)}
+        className={`
+          p-3 rounded-xl transition-all duration-200 cursor-pointer
+          ${isSelected ? 'bg-blue-600/30 ring-2 ring-blue-500' : 'bg-gray-800/60 hover:bg-gray-800'}
+          ${atbReady ? 'hover:scale-105 active:scale-95 cursor-grab' : 'opacity-60 cursor-not-allowed'}
+          ${atbReady ? 'ring-2 ring-green-500/50' : ''}
+        `}
+      >
+        <div className="flex flex-col items-center gap-2">
+          <FileIcon type={file.type} size={44} />
+          <span className="text-xs text-center truncate w-full" title={file.name}>{file.name}</span>
+          <div className="w-full">
+            <ATBBar value={file.atb} max={100} color={FILE_TYPES[file.type]?.color} isReady={atbReady} />
+          </div>
+          {!atbReady && <span className="text-[10px] text-gray-500">冷却中...</span>}
+        </div>
+      </div>
+    );
+
+    // ============ 分类文件夹 ============
+    const CategoryFolder = ({ type, onDrop, isOver, gameMode, playerHp }) => {
+      const info = FILE_TYPES[type];
+      return (
+        <div
+          onDragOver={(e) => { e.preventDefault(); if (gameMode) onDrop(type, true); }}
+          onDragLeave={() => onDrop(type, false)}
+          onDrop={(e) => { e.preventDefault(); onDrop(type, false, true); }}
+          className={`
+            p-4 rounded-xl border-2 border-dashed transition-all duration-200
+            ${isOver ? 'border-blue-400 bg-blue-500/20 scale-105' : 'border-gray-600 bg-gray-800/40'}
+            ${gameMode ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:border-gray-500'}
+          `}
+        >
+          {gameMode ? (
+            <div className="flex flex-col items-center gap-2">
+              <div className="text-2xl font-bold text-green-400">{Math.round(playerHp)}%</div>
+              <div className="w-full h-2 bg-gray-900 rounded-full overflow-hidden">
+                <div className="h-full bg-gradient-to-r from-green-600 to-green-400" style={{ width: `${playerHp}%` }} />
+              </div>
+              <span className="text-xs text-gray-500">生命值</span>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2">
+              <FileIcon type={type} size={48} />
+              <span className="text-sm font-medium">{info.name}</span>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // ============ Boss ============
+    const Boss = ({ boss, level, isHit, statusEffects }) => (
+      <div className={`flex flex-col items-center p-6 bg-gray-900/80 rounded-2xl border border-gray-700 ${isHit ? 'animate-pulse' : ''}`}>
+        <div className={`text-8xl mb-3 ${isHit ? 'scale-90' : ''} transition-transform`}>
+          {LEVELS[level - 1]?.bossEmoji || '😠'}
+        </div>
+        <div className="text-xl font-bold mb-1">{boss.name}</div>
+        <div className="text-sm text-gray-500 mb-4">Lv.{level} · {LEVELS[level - 1]?.name}</div>
+
+        {/* 状态效果 */}
+        {statusEffects.stun && <div className="px-3 py-1 bg-yellow-600/30 rounded-full text-xs text-yellow-400 mb-2">💫 眩晕</div>}
+        {statusEffects.blind && <div className="px-3 py-1 bg-purple-600/30 rounded-full text-xs text-purple-400 mb-2">👁️ 致盲</div>}
+
+        {/* Boss HP */}
+        <div className="w-56">
+          <div className="flex justify-between text-xs mb-1">
+            <span className="text-red-400">HP</span>
+            <span className="text-gray-400">{boss.hp} / {boss.maxHp}</span>
+          </div>
+          <div className="h-5 bg-gray-900 rounded overflow-hidden border border-gray-700 relative">
+            <div className="absolute inset-0 excel-data-bar-red" style={{ '--bar-width': `${(boss.hp / boss.maxHp) * 100}%` }} />
+            <div className="absolute inset-0 flex items-center justify-center text-xs font-mono text-white/80">
+              {Math.round((boss.hp / boss.maxHp) * 100)}%
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
+    // ============ Toast ============
+    const Toast = ({ msg, type, onClose }) => {
+      useEffect(() => {
+        const t = setTimeout(onClose, 2500);
+        return () => clearTimeout(t);
+      }, [onClose]);
+      const colors = { info: 'bg-blue-600', success: 'bg-green-600', warning: 'bg-yellow-600', danger: 'bg-red-600', skill: 'bg-purple-600' };
+      return (
+        <div className={`fixed bottom-28 left-1/2 -translate-x-1/2 px-6 py-3 rounded-lg text-white font-medium shadow-xl ${colors[type]} animate-pulse z-50`}>
+          {msg}
+        </div>
+      );
+    };
+
+    // ============ 证书 ============
+    const Certificate = ({ onClose, onPrint }) => (
+      <div className="fixed inset-0 flex items-center justify-center bg-black/90 z-50 p-8">
+        <div className="certificate p-12 rounded-xl text-center max-w-lg">
+          <div className="text-7xl mb-6">🏆</div>
+          <h1 className="text-4xl font-bold text-yellow-400 mb-4">荣誉证书</h1>
+          <p className="text-xl text-gray-300 mb-2">授予</p>
+          <p className="text-5xl font-bold text-yellow-300 mb-6">专业摸鱼师</p>
+          <p className="text-gray-400 mb-8 leading-relaxed">
+            在老板掩护行动中表现卓越，完美掌控摸鱼艺术，
+            文件整理效率惊人，特此证明。
+          </p>
+          <div className="text-sm text-gray-500 mb-8">证书编号: BC-{Date.now().toString(36).toUpperCase()}</div>
+          <div className="flex gap-4 justify-center">
+            <button onClick={onPrint} className="px-8 py-3 bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-500 hover:to-orange-500 rounded-full font-bold transition-all">
+              🖨️ 打印证书
+            </button>
+            <button onClick={onClose} className="px-8 py-3 bg-gray-700 hover:bg-gray-600 rounded-full font-bold transition-all">
+              收起
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+
+    // ============ 老板警报 ============
+    const BossAlert = ({ onClose }) => {
+      useEffect(() => {
+        Audio.bossAlert();
+        const t = setTimeout(onClose, 3000);
+        return () => clearTimeout(t);
+      }, []);
+      return (
+        <div className="fixed inset-0 bg-black/85 flex items-center justify-center z-50">
+          <div className="bg-gradient-to-b from-red-900 to-red-800 p-12 rounded-2xl text-center border-4 border-red-500 shadow-2xl shadow-red-500/50 animate-pulse">
+            <div className="text-9xl mb-6">👀</div>
+            <div className="text-4xl font-bold text-white mb-3">老板来了！</div>
+            <div className="text-red-300 text-xl mb-4">请保持工作状态</div>
+            <div className="text-sm text-red-400">3秒后自动恢复...</div>
+            {/* 假装的文件传输进度条 */}
+            <div className="mt-6 space-y-2">
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-green-400">📄</span>
+                <div className="w-32 h-2 bg-gray-700 rounded overflow-hidden"><div className="h-full bg-green-500 animate-pulse" style={{ width: '67%' }}/></div>
+                <span className="text-gray-400">67%</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-blue-400">📊</span>
+                <div className="w-32 h-2 bg-gray-700 rounded overflow-hidden"><div className="h-full bg-blue-500 animate-pulse" style={{ width: '23%' }}/></div>
+                <span className="text-gray-400">23%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ============ 商店弹窗 ============
+    const Shop = ({ points, items, onBuy, onClose, owned }) => (
+      <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-8">
+        <div className="w-[600px] max-h-[80vh] bg-gray-900 rounded-xl border border-gray-700 shadow-2xl flex flex-col overflow-hidden">
+          {/* 标题栏 */}
+          <div className="h-12 bg-gray-800 flex items-center px-4 gap-2 border-b border-gray-700">
+            <div className="w-5 h-5 rounded-full bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center text-xs">📦</div>
+            <span className="font-medium">Office 生产力工具包</span>
+            <div className="flex-1" />
+            <div className="flex items-center gap-2 bg-gray-700 px-3 py-1 rounded-full text-sm">
+              <span>🪙</span>
+              <span className="text-yellow-400 font-bold">{points}</span>
+            </div>
+          </div>
+
+          {/* 商品列表 */}
+          <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 gap-4">
+            {items.map(item => (
+              <div key={item.id} className={`p-4 rounded-xl border ${owned.includes(item.id) ? 'bg-green-900/30 border-green-700' : 'bg-gray-800/50 border-gray-700'}`}>
+                <div className="flex items-start gap-3">
+                  <span className="text-3xl">{item.icon}</span>
+                  <div className="flex-1">
+                    <div className="font-medium">{item.name}</div>
+                    <div className="text-xs text-gray-400 mt-1">{item.desc}</div>
+                    {owned.includes(item.id) ? (
+                      <div className="mt-2 text-green-400 text-sm">✓ 已拥有</div>
+                    ) : (
+                      <button
+                        onClick={() => onBuy(item)}
+                        disabled={points < item.price}
+                        className={`mt-2 px-4 py-1.5 rounded-lg text-sm font-medium ${
+                          points >= item.price ? 'bg-yellow-600 hover:bg-yellow-500' : 'bg-gray-700 cursor-not-allowed'
+                        }`}
+                      >
+                        🪙 {item.price}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="p-4 border-t border-gray-700 flex justify-end">
+            <button onClick={onClose} className="px-6 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg">关闭</button>
+          </div>
+        </div>
+      </div>
+    );
+
+    // ============ 任务栏 ============
+    const Taskbar = ({ gameMode, combo, score, level, bossHp, maxBossHp, points, onShopClick }) => (
+      <div className="h-12 bg-gray-900/95 border-t border-gray-800 flex items-center px-2">
+        {/* 开始按钮 */}
+        <button className="w-10 h-10 flex items-center justify-center hover:bg-gray-800 rounded-lg transition-colors">
+          <div className="w-4 h-4 rounded-sm bg-gradient-to-br from-blue-400 to-blue-600" />
+        </button>
+
+        {/* 搜索框 */}
+        <div className="mx-2 px-4 py-1.5 bg-gray-800 rounded-full text-sm text-gray-400 flex items-center gap-2">
+          <span>🔍</span>
+          <span>搜索</span>
+        </div>
+
+        <div className="flex-1" />
+
+        {/* 状态 */}
+        <div className="flex items-center gap-3 mr-4">
+          {gameMode ? (
+            <>
+              <div className="flex items-center gap-2 px-3 py-1 bg-gray-800 rounded-lg">
+                <span className="text-yellow-400">⚔️</span>
+                <span className="text-sm">第{level}关</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-24 h-3 bg-gray-800 rounded overflow-hidden">
+                  <div className="h-full bg-red-500 transition-all" style={{ width: `${(bossHp/maxBossHp)*100}%` }} />
+                </div>
+                <span className="text-xs text-red-400">{Math.round((bossHp/maxBossHp)*100)}%</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 px-3 py-1 bg-gray-800 rounded-lg">
+                <span className="text-green-400">📊</span>
+                <span className="text-sm">{score} 分</span>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1 bg-gray-800 rounded-lg">
+                <span className="text-orange-400">🔥</span>
+                <span className="text-sm">{combo}x</span>
+              </div>
+            </>
+          )}
+
+          {/* 货币 */}
+          <button onClick={onShopClick} className="flex items-center gap-2 px-3 py-1 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors">
+            <span>🪙</span>
+            <span className="text-yellow-400 font-medium">{points}</span>
+          </button>
+        </div>
+
+        {/* 时间 */}
+        <div className="px-4 py-1 text-sm">{new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</div>
+
+        {/* 显示桌面 */}
+        <button className="w-6 h-10 hover:bg-gray-700 mx-1" style={{ WebkitAppRegion: 'no-drag' }} />
+      </div>
+    );
+
+    // ============ 标题栏 ============
+    const TitleBar = ({ onClose }) => (
+      <div className="h-8 bg-gray-900 flex items-center border-b border-gray-800" style={{ WebkitAppRegion: 'drag' }}>
+        <div className="flex items-center gap-2 px-3">
+          <div className="w-4 h-4 rounded-full bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center text-[10px] font-bold text-white">X</div>
+          <span className="text-xs">Boss Cover - Excel.xlsx</span>
+        </div>
+        <div className="flex-1" />
+        <div className="flex" style={{ WebkitAppRegion: 'no-drag' }}>
+          <button className="w-12 h-8 flex items-center justify-center hover:bg-gray-800 text-lg">─</button>
+          <button className="w-12 h-8 flex items-center justify-center hover:bg-gray-800 text-lg">□</button>
+          <button onClick={onClose} className="w-12 h-8 flex items-center justify-center hover:bg-red-600 text-lg">✕</button>
+        </div>
+      </div>
+    );
+
+    // ============ 主游戏 ============
+    const Game = () => {
+      const [started, setStarted] = useState(false);
+      const [gameMode, setGameMode] = useState(false);
+      const [level, setLevel] = useState(1);
+      const [score, setScore] = useState(0);
+      const [combo, setCombo] = useState(0);
+      const [points, setPoints] = useState(0);
+      const [files, setFiles] = useState([]);
+      const [selectedFile, setSelectedFile] = useState(null);
+      const [toasts, setToasts] = useState([]);
+      const [bossAlert, setBossAlert] = useState(false);
+      const [showCert, setShowCert] = useState(false);
+      const [debugMode, setDebugMode] = useState(false);
+      const [playerHp, setPlayerHp] = useState(100);
+      const [boss, setBoss] = useState({ name: '', hp: 0, maxHp: 0 });
+      const [isHit, setIsHit] = useState(false);
+      const [shake, setShake] = useState(false);
+      const [overFolder, setOverFolder] = useState(null);
+      const [dragging, setDragging] = useState(null);
+      const [showShop, setShowShop] = useState(false);
+      const [owned, setOwned] = useState([]);
+      const [statusEffects, setStatusEffects] = useState({ stun: false, blind: false });
+      const [skillEffect, setSkillEffect] = useState(null);
+      const [perfectChain, setPerfectChain] = useState(0);
+      const [idleTime, setIdleTime] = useState(0);
+      const [showScreensaver, setShowScreensaver] = useState(false);
+      const [showRequest, setShowRequest] = useState(false);
+      const [danceIcons, setDanceIcons] = useState(false);
+
+      const levelData = LEVELS[level - 1];
+      const categories = levelData?.categories || ['doc', 'xls', 'pdf'];
+
+      // 初始化文件
+      useEffect(() => {
+        if (started && files.length === 0) {
+          setFiles(genFiles(categories, levelData.fileCount));
+        }
+      }, [started, categories, levelData]);
+
+      // 初始化 Boss
+      useEffect(() => {
+        if (levelData) setBoss({ name: levelData.bossName, hp: levelData.bossHp, maxHp: levelData.bossHp });
+      }, [levelData]);
+
+      // ATB 进度条更新
+      useEffect(() => {
+        if (!started) return;
+        const speedBonus = owned.includes('speed') ? 1.2 : 1;
+        const interval = setInterval(() => {
+          setFiles(prev => prev.map(f => ({
+            ...f,
+            atb: Math.min(100, f.atb + (f.type === 'tmp' ? 8 : 3) * speedBonus)
+          })));
+        }, 100);
+        return () => clearInterval(interval);
+      }, [started, owned]);
+
+      // Boss 攻击
+      useEffect(() => {
+        let interval;
+        if (gameMode && boss.hp > 0 && !statusEffects.stun) {
+          interval = setInterval(() => {
+            if (statusEffects.blind) {
+              setStatusEffects(s => ({ ...s, blind: false }));
+              addToast('Boss 攻击Miss！', 'success');
+              return;
+            }
+            const dmg = levelData.bossDmg + Math.floor(Math.random() * 10);
+            const finalDmg = dmg * (skillEffect === 'shield' ? 0.2 : 1);
+            setPlayerHp(prev => {
+              const next = Math.max(0, prev - finalDmg);
+              if (next <= 0) {
+                addToast('你被击败了！', 'danger');
+                setTimeout(() => exitGame(), 1000);
+              }
+              return next;
+            });
+            setShake(true);
+            Audio.hit();
+            setTimeout(() => setShake(false), 300);
+          }, 2500);
+        }
+        return () => clearInterval(interval);
+      }, [gameMode, boss.hp, levelData, statusEffects]);
+
+      // 随机老板警报
+      useEffect(() => {
+        if (!gameMode && started) {
+          const t = setInterval(() => { if (Math.random() < 0.2) triggerBossAlert(); }, 50000);
+          return () => clearInterval(t);
+        }
+      }, [gameMode, started]);
+
+      // Boss 死亡
+      useEffect(() => {
+        if (boss.hp <= 0 && gameMode) {
+          Audio.victory();
+          const reward = levelData.reward + (owned.includes('key') ? Math.floor(levelData.reward * 0.1) : 0);
+          setPoints(p => p + reward);
+          addToast(`获得 ${reward} 摸鱼点数！`, 'success');
+
+          if (level === 3) {
+            setShowCert(true);
+          } else {
+            addToast(`第 ${level} 关完成！进入第 ${level + 1} 关...`, 'success');
+            setTimeout(() => {
+              setLevel(l => l + 1);
+              setBoss({ name: LEVELS[level].bossName, hp: LEVELS[level].bossHp, maxHp: LEVELS[level].bossHp });
+              setPlayerHp(100);
+              setFiles(genFiles(LEVELS[level].categories, LEVELS[level].fileCount));
+              setStatusEffects({ stun: false, blind: false });
+              setSkillEffect(null);
+            }, 2000);
+          }
+        }
+      }, [boss.hp, gameMode, level, levelData]);
+
+      // 键盘
+      useEffect(() => {
+        let buf = '', timer;
+        const onKey = e => {
+          if (e.key === 'Escape' && gameMode) exitGame();
+          if (e.key === '`') {
+            buf = '`';
+            clearTimeout(timer);
+            timer = setTimeout(() => buf = '', 1500);
+          } else if (buf === '`' && e.key.toLowerCase() === 'd') {
+            buf = '';
+            setDebugMode(d => !d);
+            if (!debugMode) { setPoints(p => p + 1000); addToast('开发者模式已激活！', 'success'); }
+          }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [gameMode, debugMode]);
+
+      // 闲置检测
+      useEffect(() => {
+        const t = setInterval(() => {
+          setIdleTime(i => {
+            if (i > 20 && !showScreensaver && !bossAlert && !showCert) {
+              setShowScreensaver(true);
+              return 0;
+            }
+            return i + 1;
+          });
+        }, 1000);
+        return () => clearInterval(t);
+      }, [showScreensaver, bossAlert, showCert]);
+
+      const addToast = (msg, type = 'info') => {
+        const id = Date.now() + Math.random();
+        setToasts(t => [...t, { id, msg, type }]);
+      };
+
+      const exitGame = () => {
+        setGameMode(false);
+        setSkillEffect(null);
+        setStatusEffects({ stun: false, blind: false });
+        addToast('整理进度已保存 ✓', 'info');
+      };
+
+      const triggerBossAlert = () => {
+        Audio.bossAlert();
+        setBossAlert(true);
+        if (gameMode) exitGame();
+      };
+
+      const handleDragStart = (e, file) => {
+        if (file.atb < 100) { e.preventDefault(); return; }
+        setDragging(file);
+        e.dataTransfer.effectAllowed = 'move';
+        setIdleTime(0);
+      };
+
+      const handleDragEnd = () => setDragging(null);
+
+      const handleDrop = (type, isOver, isActualDrop) => {
+        if (!isActualDrop) { setOverFolder(isOver ? type : null); return; }
+        setOverFolder(null);
+        if (!dragging || dragging.atb < 100) return;
+
+        const info = FILE_TYPES[type];
+        info.cast?.();
+
+        if (gameMode) {
+          // 战斗模式
+          const dist = 50 + Math.floor(Math.random() * 30);
+          const crit = Math.random() < 0.2;
+          const dmg = Math.floor((dist * (crit ? 2 : 1)) * (1 + combo * 0.05));
+
+          // 技能特效
+          if (type === 'doc') {
+            setStatusEffects(s => ({ ...s, stun: true }));
+            setTimeout(() => setStatusEffects(s => ({ ...s, stun: false })), 2000);
+            addToast('💫 文字狱！Boss眩晕2秒', 'skill');
+          } else if (type === 'ppt') {
+            setStatusEffects(s => ({ ...s, blind: true }));
+            addToast('👁️ 动画刷！Boss下次攻击Miss', 'skill');
+          } else if (type === 'pdf') {
+            setSkillEffect('shield');
+            setTimeout(() => setSkillEffect(null), 5000);
+            addToast('🛡️ 叹息墙！减免80%伤害5秒', 'skill');
+          } else if (type === 'tmp') {
+            if (Math.random() < 0.3) {
+              const bonus = Math.floor(boss.hp * 0.05);
+              setBoss(b => ({ ...b, hp: Math.max(0, b.hp - bonus) }));
+              addToast(`🗑️ 系统清理！额外${bonus}伤害`, 'skill');
+            }
+          } else if (type === 'bat') {
+            for(let i=0;i<3;i++) {
+              setTimeout(() => {
+                setBoss(b => ({ ...b, hp: Math.max(0, b.hp - 15) }));
+              }, i * 300);
+            }
+            addToast('💻 黑客攻击！多段判定', 'skill');
+          }
+
+          setBoss(b => ({ ...b, hp: Math.max(0, b.hp - dmg) }));
+          setIsHit(true);
+          Audio[info.name.toLowerCase().includes('word') ? 'wordCast' :
+                info.name.toLowerCase().includes('excel') ? 'excelCast' :
+                info.name.toLowerCase().includes('ppt') ? 'pptCast' :
+                info.name.toLowerCase().includes('pdf') ? 'pdfCast' :
+                info.name.toLowerCase().includes('tmp') ? 'tmpCast' : 'attack']();
+          setTimeout(() => setIsHit(false), 150);
+
+          // 重置ATB
+          setFiles(prev => prev.map(f => f.id === dragging.id ? { ...f, atb: 0 } : f));
+
+          // Perfect chain 检测
+          if (crit) {
+            setPerfectChain(p => {
+              const next = p + 1;
+              if (next >= 3) {
+                setTimeout(() => setBSOD(true), 100);
+                return 0;
+              }
+              return next;
+            });
+          }
+
+          // 随机需求弹窗
+          if (Math.random() < 0.1) {
+            setTimeout(() => setShowRequest(true), 500);
+          }
+        } else {
+          // 分类模式
+          if (dragging.type === type) {
+            const mult = combo >= 15 ? 5 : combo >= 8 ? 3 : combo >= 5 ? 2 : 1;
+            setScore(s => s + 10 * mult);
+            setCombo(c => c + 1);
+            Audio.success();
+            setFiles(prev => prev.filter(f => f.id !== dragging.id));
+
+            if (combo + 1 >= 10) {
+              addToast('🔥 进入战斗模式！', 'warning');
+              setTimeout(() => setGameMode(true), 300);
+            }
+          } else {
+            setCombo(0);
+            setScore(s => Math.max(0, s - 5));
+            Audio.error();
+            addToast('分类错误！Combo重置', 'danger');
+          }
+        }
+        setIdleTime(0);
+      };
+
+      const handleBuy = (item) => {
+        if (points >= item.price && !owned.includes(item.id)) {
+          setPoints(p => p - item.price);
+          setOwned(o => [...o, item.id]);
+          addToast(`购买成功：${item.name}`, 'success');
+        }
+      };
+
+      const [bsod, setBSOD] = useState(false);
+
+      if (bsod) return <BSOD onFinish={() => setBSOD(false)} />;
+      if (!started) return <StartScreen onStart={() => setStarted(true)} />;
+
+      return (
+        <div className={`h-screen flex flex-col ${shake ? 'animate-pulse' : ''}`}>
+          <TitleBar onClose={() => {}} />
+
+          {/* Ribbon */}
+          <div className="h-10 bg-gray-800/90 border-b border-gray-700 flex items-center px-2">
+            <div className="flex items-center gap-1">
+              <div className="w-5 h-5 rounded bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center text-[10px] font-bold text-white mr-2">X</div>
+              {['文件', '开始', '插入', '页面布局', '公式', '数据'].map(tab => (
+                <div key={tab} className={`ribbon-btn px-3 py-1.5 text-sm rounded ${tab === '开始' ? 'bg-gray-700/50' : ''}`}>{tab}</div>
+              ))}
+            </div>
+            <div className="flex-1" />
+            <button onClick={() => setShowShop(true)} className="ribbon-btn px-3 py-1.5 text-sm rounded flex items-center gap-2">
+              <span>📦</span>
+              <span>获取加载项</span>
+            </button>
+            {debugMode && <span className="ml-2 px-2 py-1 bg-red-600/30 text-red-400 rounded text-xs">DEBUG</span>}
+          </div>
+
+          {/* 主内容 */}
+          <div className="flex-1 flex overflow-hidden">
+            {/* 左侧分类 */}
+            <div className="w-56 mica border-r border-gray-800 flex flex-col">
+              <div className="p-3 text-sm font-medium text-gray-400 border-b border-gray-800/50 flex items-center gap-2">
+                <span>📂</span> 分类文件夹
+              </div>
+              <div className="flex-1 p-3 overflow-y-auto space-y-3">
+                {categories.map(cat => (
+                  <CategoryFolder
+                    key={cat}
+                    type={cat}
+                    onDrop={handleDrop}
+                    isOver={overFolder === cat}
+                    gameMode={gameMode}
+                    playerHp={playerHp}
+                  />
+                ))}
+              </div>
+
+              {/* 技能说明 */}
+              {gameMode && (
+                <div className="p-3 border-t border-gray-800/50">
+                  <div className="text-xs text-gray-500 mb-2">当前技能</div>
+                  {categories.map(cat => {
+                    const info = FILE_TYPES[cat];
+                    return (
+                      <div key={cat} className="flex items-center gap-2 text-xs mb-1">
+                        <FileIcon type={cat} size={20} />
+                        <span className="text-gray-300">{info.name}:</span>
+                        <span className="text-gray-500">{info.skill}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* 文件区 */}
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="p-3 border-b border-gray-800/50 flex justify-between items-center">
+                <span className="text-sm text-gray-500">{files.length} 个文件</span>
+                <div className="text-sm">
+                  {gameMode ? (
+                    <span className="text-yellow-400">⚔️ 战斗模式 · 进度条满时拖拽攻击</span>
+                  ) : (
+                    <span className="text-gray-400">拖拽文件到分类文件夹</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex-1 p-4 overflow-y-auto">
+                {files.length === 0 && !gameMode ? (
+                  <div className="h-full flex flex-col items-center justify-center text-gray-500">
+                    <span className="text-6xl mb-4">✅</span>
+                    <p className="text-lg">本轮整理完成！</p>
+                  </div>
+                ) : (
+                  <div className={`grid gap-4 ${gameMode ? 'grid-cols-4' : 'grid-cols-6'}`}>
+                    {files.map(file => (
+                      <FileItem
+                        key={file.id}
+                        file={file}
+                        isSelected={selectedFile === file.id}
+                        onClick={(id) => { setSelectedFile(id); Audio.click(); setIdleTime(0); }}
+                        onDragStart={handleDragStart}
+                        onDragEnd={handleDragEnd}
+                        atbReady={file.atb >= 100}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Boss */}
+              {gameMode && files.length > 0 && (
+                <div className="p-4 border-t border-gray-800/50 flex justify-center">
+                  <Boss boss={boss} level={level} isHit={isHit} statusEffects={statusEffects} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Combo */}
+          {combo >= 5 && !gameMode && (
+            <div className="fixed top-20 right-8 p-4 mica rounded-xl shadow-xl">
+              <div className={`text-center ${combo >= 10 ? 'text-yellow-400' : 'text-orange-400'}`}>
+                <div className="text-4xl font-bold">🔥 {combo}x</div>
+                <div className="text-xs text-gray-400 mt-1">{combo >= 15 ? '5x' : combo >= 8 ? '3x' : '2x'} 加成</div>
+              </div>
+            </div>
+          )}
+
+          <Taskbar
+            gameMode={gameMode}
+            combo={combo}
+            score={score}
+            level={level}
+            bossHp={boss.hp}
+            maxBossHp={boss.maxHp}
+            points={points}
+            onShopClick={() => setShowShop(true)}
+          />
+
+          {/* 防御屏障 */}
+          {skillEffect === 'shield' && <ShieldEffect />}
+
+          {/* Toast */}
+          <div className="fixed bottom-32 left-1/2 -translate-x-1/2">
+            {toasts.map(t => <Toast key={t.id} msg={t.msg} type={t.type} onClose={() => setToasts(prev => prev.filter(x => x.id !== t.id))} />)}
+          </div>
+
+          {/* Boss 警报 */}
+          {bossAlert && <BossAlert onClose={() => setBossAlert(false)} />}
+
+          {/* 证书 */}
+          {showCert && <Certificate onClose={() => setShowCert(false)} onPrint={() => window.print()} />}
+
+          {/* 商店 */}
+          {showShop && <Shop points={points} items={SHOP_ITEMS} onBuy={handleBuy} onClose={() => setShowShop(false)} owned={owned} />}
+
+          {/* 屏保 */}
+          {showScreensaver && (
+            <div className="screen-dim" onClick={() => { setShowScreensaver(false); setIdleTime(0); }}>
+              <div className="text-8xl mb-8 float">🖥️</div>
+              <div className="text-gray-400">系统闲置中...</div>
+              <div className="mt-4 text-sm text-gray-500">移动鼠标消失</div>
+              {/* 假桌面图标 */}
+              <div className="mt-12 grid grid-cols-4 gap-8">
+                {['📁', '📄', '📊', '🖼️'].map((icon, i) => (
+                  <div key={i} className={`flex flex-col items-center ${danceIcons ? 'dance' : ''}`} style={{ animationDelay: `${i * 0.1}s` }}>
+                    <span className="text-4xl">{icon}</span>
+                    <span className="text-xs mt-1 text-gray-400">快捷方式</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 需求弹窗 */}
+          {showRequest && (
+            <div className="fixed bottom-20 right-4 w-80 mica rounded-xl shadow-2xl overflow-hidden slide-in z-50">
+              <div className="bg-blue-600 px-4 py-2 flex items-center gap-2">
+                <span>📧</span>
+                <span className="font-medium text-sm">紧急！需求变更！</span>
+                <div className="flex-1" />
+                <button onClick={() => setShowRequest(false)} className="text-lg hover:bg-blue-500 rounded px-1">×</button>
+              </div>
+              <div className="p-4">
+                <p className="text-sm mb-4">"老板说 Logo 放大的同时缩小一点。"</p>
+                <button
+                  onClick={() => { setShowRequest(false); addToast('已回复：收到！', 'info'); }}
+                  className="w-full py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium"
+                >
+                  收到
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Debug */}
+          {debugMode && (
+            <div className="fixed left-0 top-8 bottom-8 w-48 mica border-r border-gray-700 p-4 z-40">
+              <div className="text-sm font-bold text-red-400 mb-4">开发者面板</div>
+              <div className="space-y-2 text-xs">
+                <div>积分: {score}</div>
+                <div>Combo: {combo}</div>
+                <div>关卡: {level}</div>
+                <div>Boss: {boss.hp}/{boss.maxHp}</div>
+                <div>摸鱼点: {points}</div>
+                <button onClick={() => setPoints(p => p + 100)} className="w-full py-2 bg-green-600 hover:bg-green-500 rounded mt-2">+100 点数</button>
+                <button onClick={() => setBoss(b => ({ ...b, hp: 0 }))} className="w-full py-2 bg-red-600 hover:bg-red-500 rounded">秒杀Boss</button>
+                <button onClick={triggerBossAlert} className="w-full py-2 bg-yellow-600 hover:bg-yellow-500 rounded">老板警报</button>
+                <button onClick={() => setDanceIcons(d => !d)} className="w-full py-2 bg-purple-600 hover:bg-purple-500 rounded">{danceIcons ? '停止跳舞' : '图标跳舞'}</button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<Game />);
+  </script>
+</body>
+</html>
